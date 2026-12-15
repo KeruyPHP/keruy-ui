@@ -1,0 +1,16 @@
+{
+  "name": "keruyphp/keruy-ui",
+  "description": "A fluent PHP wrapper for Caelrik UI.",
+  "type": "library",
+  "license": "MIT",
+  "autoload": {
+    "psr-4": {
+      "KeruyPHP\\KeruyUi\\": "src/"
+    }
+  },
+  "require": {
+    "php": "^8.3",
+    "caelrik/ui": "^0.8.8",
+    "keruyphp/keruy-html": "^2.1"
+  }
+}
