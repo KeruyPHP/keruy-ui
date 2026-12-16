@@ -11,6 +11,7 @@ use Caelrik\Ui\Components\Grid;
 use Caelrik\Ui\Components\Modal as CaelrikModal;
 use Caelrik\Ui\Components\Tabs as CaelrikTabs;
 use Closure;
+use KeruyPHP\KeruyHtml\Html;
 use KeruyPHP\KeruyHtml\HtmlContext;
 use KeruyPHP\KeruyHtml\HtmlFragment;
 use KeruyPHP\KeruyUi\Components\Modal;
@@ -40,7 +41,7 @@ final class Ui
 
     public static function fragment(mixed ...$children): HtmlFragment
     {
-        return new HtmlFragment(...$children);
+        return Html::fragment(...$children);
     }
 
     /**
@@ -62,7 +63,7 @@ final class Ui
      */
     public static function make(string $class, ?string $id = null, ?Closure $configure = null): Component
     {
-        return self::mount(static function () use ($class, $id, $configure): Component {
+        return HtmlContext::mount(static function () use ($class, $id, $configure): Component {
             $component = $class::make($id);
             $configure?->__invoke($component);
 
@@ -77,7 +78,7 @@ final class Ui
      */
     public static function modal(?string $id = null, ?Closure $configure = null): Modal
     {
-        return self::mount(static function () use ($id, $configure): Modal {
+        return HtmlContext::mount(static function () use ($id, $configure): Modal {
             $modal = new Modal(CaelrikModal::make($id));
             $configure?->__invoke($modal);
 
@@ -92,25 +93,11 @@ final class Ui
      */
     public static function tabs(?string $id = null, ?Closure $configure = null): Tabs
     {
-        return self::mount(static function () use ($id, $configure): Tabs {
+        return HtmlContext::mount(static function () use ($id, $configure): Tabs {
             $tabs = new Tabs(CaelrikTabs::make($id));
             $configure?->__invoke($tabs);
 
             return $tabs;
         });
-    }
-
-    /**
-     * @template T of Component
-     * @param Closure(): T $factory
-     * @return T
-     */
-    private static function mount(Closure $factory): Component
-    {
-        $parent = HtmlContext::current();
-        $node = HtmlContext::isolated($factory);
-        $parent?->append($node);
-
-        return $node;
     }
 }

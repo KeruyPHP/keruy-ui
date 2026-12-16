@@ -1,49 +1,76 @@
 # Keruy UI
 
-Keruy UI is a fluent PHP wrapper for Caelrik UI. Build an interface with ordinary PHP calls and closures, and combine Caelrik components with KeruyHtml elements in the same HTML tree.
+Build [Caelrik UI](https://github.com/kivudesign/caelrik) components and KeruyHtml tags in the same PHP callback.
 
-## Why use it
+## Installation
 
-- **Automatic escaping.** KeruyHtml escapes text and attribute values in its elements. Modal bodies and tab panels also escape plain strings and render `HtmlNode` objects as markup.
-- **Ordinary PHP.** Configure components with method calls and use `if`, `foreach`, and application logic as needed. Declarative schemas and templates are optional.
-- **Automatic nesting.** Components created inside a KeruyHtml callback attach to its active element. Modal and tab closures collect their own content, and `Ui::fragment()` groups nodes without an extra element. A body or panel closure runs once when its content is configured.
-- **Access to Caelrik.** Use `Ui::make()` with any Caelrik component class and call its original methods, including `Grid::respond()` for server-side pagination. Caelrik still renders the component markup and data attributes used by its JavaScript.
+```bash
+composer require keruyphp/keruy-ui
+```
 
-## Example
+Requires PHP `^8.3`, KeruyHtml `^2.2` and Caelrik UI `^0.8` (0.8.0 up to, but excluding, 0.9.0). Load the Bootstrap and Caelrik assets described in the [Caelrik documentation](https://kivudesign.github.io/caelrik/) for interactive components.
+
+## Build a page
 
 ```php
-use Caelrik\Ui\Components\Grid;
+require __DIR__ . '/vendor/autoload.php';
+
 use KeruyPHP\KeruyHtml\Html;
 use KeruyPHP\KeruyUi\Components\Modal;
+use KeruyPHP\KeruyUi\Components\Tabs;
 use KeruyPHP\KeruyUi\Ui;
 
-$customerName = 'Smith & Co.';
-$orders = [['number' => 'A-100', 'total' => 49.90]];
+echo Html::section(static function (): void {
+    Html::h2('Orders');
 
-echo Html::section(function () use ($customerName, $orders) {
-    Ui::modal('customer', function (Modal $modal) use ($customerName, $orders) {
-        $modal->title('Customer details');
-        $modal->body(function () use ($customerName, $orders) {
-            Html::h3($customerName);
+    Ui::fragment(static function (): void {
+        Html::span('Status ');
+        Html::strong('Ready');
+    });
 
-            if ($orders !== []) {
-                Ui::grid('orders', function (Grid $grid) use ($orders) {
-                    $grid->column('number', 'Order');
-                    $grid->column('total', 'Total');
-                    $grid->rows($orders);
-                });
-            }
+    Ui::modal('details', static function (Modal $modal): void {
+        $modal->title('Order details');
+        $modal->body(static function (): void {
+            Html::p('Order A-100');
+            Html::strong('Ready');
         });
-        $modal->cancelButton('Close');
+    });
+
+    Ui::tabs('orders', static function (Tabs $tabs): void {
+        $tabs->tab('open', 'Open', static fn() => Html::p('One order'));
+        $tabs->tab('closed', 'Closed', 'No orders');
     });
 });
 ```
 
-This example assumes Composer's autoloader is loaded. For interactive components, load the Caelrik and Bootstrap assets as described in the [Caelrik documentation](https://kivudesign.github.io/caelrik/).
+## Where content goes
 
-## Requirements
+- Inside a content callback, each factory attaches its result to the current parent once construction succeeds. Outside a callback it returns a standalone object.
+- `Ui::fragment()` delegates to `Html::fragment()`. Both group siblings without an extra tag. Inside an active callback, pass a closure to build nested content. PHP evaluates arguments first, so `Ui::fragment(Html::span('A'))` can insert the span twice.
+- Component configuration runs in isolation. Use `body()` or `tab()` to place content in a specific slot. A slot closure runs once during configuration. Plain strings are escaped and `HtmlNode` objects render as markup.
+- Use `new HtmlFragment(...)` from `KeruyPHP\KeruyHtml` for a detached group. Pass it to a slot or attach it explicitly with `append()`.
 
-PHP `^8.3`, Caelrik UI `^0.8.8`, and KeruyHtml `^2.1`.
+## Work with Caelrik
+
+`Ui::chart()`, `Ui::form()` and `Ui::grid()` pass the underlying Caelrik object to the configuration callback. `Ui::modal()` and `Ui::tabs()` pass the Keruy UI wrappers shown above.
+
+```php
+use Caelrik\Ui\Components\Grid;
+use KeruyPHP\KeruyUi\Ui;
+
+$orders = Ui::grid('orders', static function (Grid $grid): void {
+    $grid->column('number', 'Order');
+    $grid->rows([['number' => 'A-100']]);
+});
+
+echo $orders;
+```
+
+Use `Ui::make(SomeComponent::class, 'id')` for other Caelrik components. The wrapper forwards method calls to Caelrik. Call `$orders->component()` to access the original object directly.
+
+## Tests
+
+Run `composer install` and then `php tests/regression.php` from the repository root.
 
 ## License
 
