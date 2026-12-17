@@ -10,7 +10,7 @@
   },
   "require": {
     "php": "^8.3",
-    "caelrik/ui": "^0.8",
+    "caelrik/ui": ">=0.8 <1.0",
     "keruyphp/keruy-html": "^2.2"
   }
 }

@@ -8,7 +8,7 @@ Build [Caelrik UI](https://github.com/kivudesign/caelrik) components and KeruyHt
 composer require keruyphp/keruy-ui
 ```
 
-Requires PHP `^8.3`, KeruyHtml `^2.2` and Caelrik UI `^0.8` (0.8.0 up to, but excluding, 0.9.0). Load the Bootstrap and Caelrik assets described in the [Caelrik documentation](https://kivudesign.github.io/caelrik/) for interactive components.
+Requires PHP `^8.3`, KeruyHtml `^2.2` and Caelrik UI `>=0.8 <1.0`. Load the Bootstrap and Caelrik assets described in the [Caelrik documentation](https://kivudesign.github.io/caelrik/) for interactive components.
 
 ## Build a page
 
