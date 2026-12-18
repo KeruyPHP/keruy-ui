@@ -68,6 +68,27 @@ echo $orders;
 
 Use `Ui::make(SomeComponent::class, 'id')` for other Caelrik components. The wrapper forwards method calls to Caelrik. Call `$orders->component()` to access the original object directly.
 
+## Tabler Icons
+
+Composer installs `keruyphp/keruy-tabler-icon` with Keruy UI. Its `TablerIconName` enum provides IDE completion for outline and filled icons in PhpStorm. The Keruy UI adapter `TablerIcon::make()` renders inline SVG in a KeruyHtml element or a Caelrik icon slot.
+
+```php
+use KeruyPHP\KeruyHtml\Html;
+use KeruyPHP\KeruyTablerIcon\TablerIconName;
+use KeruyPHP\KeruyUi\TablerIcon;
+use KeruyPHP\KeruyUi\Ui;
+
+echo Html::span(TablerIcon::make(TablerIconName::OutlineHome), 'Home');
+echo Ui::tabs('pages')->tab(
+    'home',
+    'Home',
+    'Welcome',
+    icon: TablerIcon::make(TablerIconName::FilledHome),
+);
+```
+
+Each icon inherits the text color and takes up `1em`. The icons are decorative, so give icon-only controls an accessible name.
+
 ## Tests
 
 Run `composer install` and then `php tests/regression.php` from the repository root.
