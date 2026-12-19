@@ -14,6 +14,11 @@ final readonly class TablerIcon implements HtmlNode
     {
     }
 
+    public static function from(?TablerIconName $icon): ?self
+    {
+        return $icon === null ? null : self::make($icon);
+    }
+
     public static function make(TablerIconName $name): self
     {
         return new self(InlineTablerIcon::make($name));
@@ -21,6 +26,6 @@ final readonly class TablerIcon implements HtmlNode
 
     public function __toString(): string
     {
-        return (string) $this->icon;
+        return (string)$this->icon;
     }
 }

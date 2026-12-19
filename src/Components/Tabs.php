@@ -6,32 +6,26 @@ namespace KeruyPHP\KeruyUi\Components;
 
 use Caelrik\Ui\Components\Tabs as CaelrikTabs;
 use Closure;
-use KeruyPHP\KeruyHtml\HtmlFragment;
-use KeruyPHP\KeruyHtml\HtmlNode;
 use KeruyPHP\KeruyUi\Component;
 use Stringable;
 
-/** @extends Component<CaelrikTabs> */
+/**
+ * @extends Component<CaelrikTabs>
+ * @mixin CaelrikTabs
+ */
 final class Tabs extends Component
 {
-    public function __construct(CaelrikTabs $component)
+    protected static function nativeClass(): string
     {
-        parent::__construct($component);
+        return CaelrikTabs::class;
     }
 
     public function tab(
         string $id,
         string $label,
-        string|HtmlNode|Closure $content,
+        string|Stringable|Closure $content,
         string|Stringable|null $icon = null,
     ): self {
-        $this->component->tab(
-            $id,
-            $label,
-            $content instanceof Closure ? new HtmlFragment($content) : $content,
-            $icon,
-        );
-
-        return $this;
+        return $this->forward(__FUNCTION__, [$id, $label, self::slot($content), $icon]);
     }
 }
