@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace KeruyPHP\KeruyUi\Components;
 
 use Caelrik\Ui\Components\Splitter as CaelrikSplitter;
-use KeruyPHP\KeruyHtml\TextValue;
+use Closure;
 use KeruyPHP\KeruyUi\Component;
+use Stringable;
 
 /**
  * @extends Component<CaelrikSplitter>
@@ -14,20 +15,18 @@ use KeruyPHP\KeruyUi\Component;
  */
 final class Splitter extends Component
 {
-    use HasLabels;
-
     protected static function nativeClass(): string
     {
         return CaelrikSplitter::class;
     }
 
     public function pane(
-        string|object $content,
+        string|Stringable|Closure $content,
         ?float $size = null,
         float $min = 10,
         float $max = 90,
-        string|object $label = '',
+        string $label = '',
     ): self {
-        return $this->forward(__FUNCTION__, [self::slot($content), $size, $min, $max, TextValue::resolve($label)]);
+        return $this->forward(__FUNCTION__, [self::slot($content), $size, $min, $max, $label]);
     }
 }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KeruyPHP\KeruyUi\Components;
 
 use Caelrik\Ui\Components\Tabs as CaelrikTabs;
-use KeruyPHP\KeruyHtml\TextValue;
+use Closure;
 use KeruyPHP\KeruyUi\Component;
 use Stringable;
 
@@ -15,8 +15,6 @@ use Stringable;
  */
 final class Tabs extends Component
 {
-    use HasLabel;
-
     protected static function nativeClass(): string
     {
         return CaelrikTabs::class;
@@ -24,10 +22,10 @@ final class Tabs extends Component
 
     public function tab(
         string $id,
-        string|object $label,
-        string|object $content,
+        string $label,
+        string|Stringable|Closure $content,
         string|Stringable|null $icon = null,
     ): self {
-        return $this->forward(__FUNCTION__, [$id, TextValue::resolve($label), self::slot($content), $icon]);
+        return $this->forward(__FUNCTION__, [$id, $label, self::slot($content), $icon]);
     }
 }

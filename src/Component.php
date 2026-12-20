@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace KeruyPHP\KeruyUi;
 
 use Caelrik\Ui\Component as CaelrikComponent;
+use Closure;
 use KeruyPHP\KeruyHtml\HtmlContext;
+use KeruyPHP\KeruyHtml\HtmlFragment;
 use Stringable;
 
 /**
@@ -32,9 +34,9 @@ abstract class Component extends Node
         return new static($class::make($id));
     }
 
-    protected static function slot(string|object|null $content): string|Stringable|null
+    protected static function slot(string|Stringable|Closure|null $content): string|Stringable|null
     {
-        return Content::resolve($content);
+        return $content instanceof Closure ? new HtmlFragment($content) : $content;
     }
 
     /** @return T */

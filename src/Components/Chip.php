@@ -14,9 +14,6 @@ use KeruyPHP\KeruyUi\Component;
  */
 final class Chip extends Component
 {
-    use HasLabel;
-    use HasLabels;
-
     protected static function nativeClass(): string
     {
         return CaelrikChip::class;

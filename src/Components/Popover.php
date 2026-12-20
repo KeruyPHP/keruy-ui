@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace KeruyPHP\KeruyUi\Components;
 
 use Caelrik\Ui\Components\Popover as CaelrikPopover;
-use KeruyPHP\KeruyHtml\TextValue;
+use Closure;
 use KeruyPHP\KeruyUi\Component;
+use Stringable;
 
 /**
  * @extends Component<CaelrikPopover>
@@ -19,18 +20,8 @@ final class Popover extends Component
         return CaelrikPopover::class;
     }
 
-    public function button(string|object $text, string|object|null $label = null): self
-    {
-        return $this->forward(__FUNCTION__, [TextValue::resolve($text), self::resolveOptionalText($label)]);
-    }
-
-    public function content(string|object $content): self
+    public function content(string|Stringable|Closure $content): self
     {
         return $this->forward(__FUNCTION__, [self::slot($content)]);
-    }
-
-    public function title(string|object|null $title): self
-    {
-        return $this->forward(__FUNCTION__, [self::resolveOptionalText($title)]);
     }
 }

@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace KeruyPHP\KeruyUi\Components;
 
 use Caelrik\Ui\Components\TileLayout as CaelrikTileLayout;
-use KeruyPHP\KeruyHtml\TextValue;
+use Closure;
 use KeruyPHP\KeruyUi\Component;
+use Stringable;
 
 /**
  * @extends Component<CaelrikTileLayout>
@@ -14,8 +15,6 @@ use KeruyPHP\KeruyUi\Component;
  */
 final class TileLayout extends Component
 {
-    use HasLabels;
-
     protected static function nativeClass(): string
     {
         return CaelrikTileLayout::class;
@@ -23,19 +22,12 @@ final class TileLayout extends Component
 
     public function tile(
         string $key,
-        string|object $title,
-        string|object $content,
+        string $title,
+        string|Stringable|Closure $content,
         int $cols = 1,
         int $rows = 1,
         bool $titleVisible = true,
     ): self {
-        return $this->forward(__FUNCTION__, [
-            $key,
-            TextValue::resolve($title),
-            self::slot($content),
-            $cols,
-            $rows,
-            $titleVisible,
-        ]);
+        return $this->forward(__FUNCTION__, [$key, $title, self::slot($content), $cols, $rows, $titleVisible]);
     }
 }

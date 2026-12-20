@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace KeruyPHP\KeruyUi\Components;
 
 use Caelrik\Ui\Components\Tooltip as CaelrikTooltip;
-use KeruyPHP\KeruyHtml\TextValue;
+use Closure;
 use KeruyPHP\KeruyUi\Component;
+use Stringable;
 
 /**
  * @extends Component<CaelrikTooltip>
@@ -19,12 +20,7 @@ final class Tooltip extends Component
         return CaelrikTooltip::class;
     }
 
-    public function text(string|object $text): self
-    {
-        return $this->forward(__FUNCTION__, [TextValue::resolve($text)]);
-    }
-
-    public function trigger(string|object $trigger): self
+    public function trigger(string|Stringable|Closure $trigger): self
     {
         return $this->forward(__FUNCTION__, [self::slot($trigger)]);
     }

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Caelrik\Ui\ComponentRegistry;
 use Caelrik\Ui\Components\{
     Accordion, AdminLayout, Badge, Card as CaelrikCard, Carousel, ListView, MenuButton as CaelrikMenuButton,
     Modal as CaelrikModal, Popover, Splitter, Stat, Tabs as CaelrikTabs, ThemeBuilder, TileLayout, Timeline,
@@ -16,22 +15,11 @@ use KeruyPHP\KeruyHtml\HtmlContext;
 use KeruyPHP\KeruyHtml\HtmlElement;
 use KeruyPHP\KeruyHtml\HtmlFragment;
 use KeruyPHP\KeruyHtml\HtmlRaw;
-use KeruyPHP\KeruyHtml\TextValue;
 use KeruyPHP\KeruyTablerIcon\TablerIcon as InlineTablerIcon;
 use KeruyPHP\KeruyTablerIcon\TablerIconName;
 use KeruyPHP\KeruyUi\Component;
 use KeruyPHP\KeruyUi\Components\Action;
 use KeruyPHP\KeruyUi\Components\Card;
-use KeruyPHP\KeruyUi\Components\Form\Section;
-use KeruyPHP\KeruyUi\Components\Form\Field;
-use KeruyPHP\KeruyUi\Components\Form\Repeater;
-use KeruyPHP\KeruyUi\Components\Grid\Column;
-use KeruyPHP\KeruyUi\Components\Grid\Editor;
-use KeruyPHP\KeruyUi\Components\Grid\Filter;
-use KeruyPHP\KeruyUi\Components\Navigation;
-use KeruyPHP\KeruyUi\Components\RecordView\Entry;
-use KeruyPHP\KeruyUi\Data\Event;
-use KeruyPHP\KeruyUi\Data\TimelineEvent;
 use KeruyPHP\KeruyUi\Components\MenuButton;
 use KeruyPHP\KeruyUi\Components\Modal;
 use KeruyPHP\KeruyUi\Components\Tabs;
@@ -277,218 +265,6 @@ $tree = Html::div(static function () use ($bootstrapIcon, $rawMarkup): HtmlRaw {
 });
 check((string) $tree === '<div>' . $bootstrapIcon . $rawMarkup . '</div>', 'Caelrik Icon and RawHtml mount once as markup');
 check((string) Html::div($rawMarkup) === '<div>&lt;b&gt;Ready&lt;/b&gt;</div>', 'RawHtml must be explicitly adapted');
-
-$label = new stdClass();
-$stringable = new class implements Stringable {
-    public function __toString(): string
-    {
-        return '<i>Unconverted</i>';
-    }
-};
-$rowValue = new class implements Stringable {
-    public function __toString(): string
-    {
-        return 'stable-slug';
-    }
-};
-$converted = '<b>Save & close</b>';
-$escaped = '&lt;b&gt;Save &amp; close&lt;/b&gt;';
-$fallback = new class implements Stringable {
-    public function __toString(): string
-    {
-        return 'Fallback & text';
-    }
-};
-TextValue::setConverter(static fn(object $value): ?string => match ($value) {
-    $label, $stringable, $rowValue, Random\IntervalBoundary::ClosedClosed => $converted,
-    default => null,
-});
-try {
-    $enum = Random\IntervalBoundary::ClosedClosed;
-    $field = Field::select('contact_type', ['personal' => $enum], $enum)->help($enum);
-    $repeater = Repeater::make('contacts', $enum)->help($enum)->labels(add: $enum)
-        ->schema(Field::text('name', $enum)->placeholder($enum));
-    $form = Ui::form('contact')->add(
-        Section::make($enum)->id('contact-heading')->add(
-            Section::fieldset($enum)->id('contact-fields')->description($enum)->add($field, $repeater),
-        ),
-    )->errors(['contact_type' => [$enum]]);
-    $formHtml = (string) $form;
-    check(str_contains($formHtml, '<legend class="caelrik-form-legend">' . $escaped . '</legend>'), 'Enum legend renders as escaped text');
-    check(str_contains($formHtml, '<option value="personal">' . $escaped), 'Only the choice label is converted');
-    check(substr_count($formHtml, $escaped) >= 8, 'Nested form headings, descriptions, labels and errors resolve');
-
-    $navigation = Ui::navigation('enum-nav')->group(
-        $enum,
-        static fn (Navigation $group) => $group->item($enum, '/account', badge: $enum),
-    );
-    check(substr_count((string) $navigation, $escaped) === 3, 'Nested navigation callback uses the adapter');
-
-    $column = Column::make('status', $enum)->filter(Filter::select(['new' => $enum]))
-        ->editable(Editor::select(['new' => $enum]));
-    check($column->native()->getTitle() === $converted, 'Column title resolves');
-    check($column->native()->getFilter()?->getOptions() === ['new' => $converted], 'Filter option labels resolve');
-    check($column->native()->getEditor()?->getOptions() === ['new' => $converted], 'Editor option labels resolve');
-    $grid = Ui::grid('enum-grid')->column(
-        'name',
-        $enum,
-        static fn (Column $column) => $column->filter(Filter::select(['new' => $enum])),
-    )->addColumn(Column::make('status', $enum))->rows([['name' => 'Sample', 'status' => 'new']]);
-    check(str_contains((string) $grid, $escaped), 'Grid column title resolves');
-    check(
-        $grid->toArray()['columns'][0]['filter']['options'] === [['value' => 'new', 'label' => $converted]],
-        'Option label resolves inside column callback',
-    );
-    $editGrid = Ui::grid('enum-edit')->addColumn($column);
-    $edit = $editGrid->cellEdit(['field' => 'status', 'value' => 'new']);
-    check($edit->answer() === ['value' => 'new'], 'Editing keeps the submitted value');
-    check($edit->answer(null, $enum) === ['value' => null, 'message' => $converted], 'Edit response only converts the message');
-    check(
-        $editGrid->newRow(['values' => ['status' => 'new']])->answer(message: $enum)
-            === ['data' => ['status' => 'new'], 'message' => $converted],
-        'New row response only converts the message',
-    );
-    $column = Column::make('example');
-    check($column->format(static fn () => $stringable)->native()->cellHtml([]) === '<i>Unconverted</i>', 'Cell formatter keeps native Stringable markup');
-    check($column->format(static fn () => Html::strong('Markup'))->native()->cellHtml([]) === '<strong>Markup</strong>', 'Cell formatter keeps HTML nodes');
-
-    $entry = Entry::text('name', $enum)->help($enum)->placeholder($enum)->format(static fn () => $stringable);
-    $record = Ui::recordView('enum-record')->record(['name' => 'Sample'])->section('Record', [$entry]);
-    $recordHtml = (string) $record;
-    check(substr_count($recordHtml, $escaped) === 2, 'Record entry label and help resolve');
-    check(str_contains($recordHtml, '<i>Unconverted</i>'), 'Record formatter keeps native Stringable markup');
-
-    $chartRows = [['date' => ['month' => new DateTimeImmutable('2026-03-19T00:00:00Z')], 'total' => 5]];
-    $chartFromRows = Ui::chart('enum-chart')->fromRows($chartRows, 'date.month', ['total' => $enum]);
-    $nativeFromRows = $chartFromRows->component()::make('enum-chart')->fromRows($chartRows, 'date.month', ['total' => $converted]);
-    check($chartFromRows->toArray() === $nativeFromRows->toArray(), 'Chart preserves row dates and resolves explicit series labels');
-    $list = Ui::listView('enum-list')->title('name')->sorts(['name' => $enum])->rows([]);
-    check(str_contains((string) $list, $escaped), 'List sort label resolves');
-    $notification = Ui::notification('enum-message')->success($enum);
-    check($notification->toArray()['messages'] === [['type' => 'success', 'message' => $converted]], 'Explicit notification message resolves');
-
-    $treeView = Ui::treeView('raw-tree')->fromRows([['id' => 'root', 'name' => $rowValue]], href: '/p/{name}');
-    $treeNode = $treeView->component()->jsonSerialize()['data'][0];
-    check($treeNode['label'] === 'stable-slug' && $treeNode['href'] === '/p/stable-slug', 'Tree row values retain native labels and link substitutions');
-    $children = static function (): iterable {
-        yield ['id' => 'child', 'label' => 'Child'];
-    };
-    $treeView->nodes([['id' => 'root', 'label' => 'Root', 'children' => $children()]]);
-    check(str_contains((string) $treeView, '>Child</'), 'Tree children still accept an iterable');
-
-    $diagram = Ui::diagram('enum-diagram')->label('Workflow')
-        ->node('a', $enum)->node('b', 'End')->edge('a', 'b', $enum);
-    check(substr_count((string) $diagram, $escaped) >= 2, 'Explicit diagram node and edge labels resolve');
-    $org = Ui::orgChart('enum-org')->label('People')->node('a', $enum, $enum);
-    check(substr_count((string) $org, $escaped) >= 2, 'Explicit org chart name and title resolve');
-    $taskBoard = Ui::taskBoard('raw-tasks')->columns(['stable-slug' => $enum])
-        ->cards([['id' => 'original-card', 'status' => $rowValue]], title: 'status');
-    $boardHtml = (string) $taskBoard;
-    check(str_contains($boardHtml, 'original-card') && str_contains($boardHtml, '>stable-slug</'), 'Task board retains a row value shared by its title and column key');
-    check(str_contains($boardHtml, $escaped), 'Explicit task board column label resolves');
-    check(Ui::gauge('enum-gauge')->format(new class implements Stringable {
-        public function __toString(): string
-        {
-            return '{value} items';
-        }
-    })->toArray()['format'] === '{value} items', 'Gauge formatting preserves the value token');
-
-    $event = Event::make($enum, new DateTimeImmutable('2026-03-19'));
-    check($event->title === $converted, 'Explicit calendar event title resolves through its factory');
-    $events = [['title' => 'Raw title', 'start' => '2026-03-19'], $event];
-    $scheduler = Ui::scheduler('enum-scheduler')->events($events);
-    $nativeScheduler = $scheduler->component()::make('enum-scheduler')->events($events);
-    check($scheduler->toArray() === $nativeScheduler->toArray(), 'Scheduler preserves native event arrays');
-    $timeline = TimelineEvent::make($enum, time: $enum, content: Html::strong('Markup'), marker: $enum);
-    check($timeline->title === $converted && $timeline->time === $converted && $timeline->marker === $converted, 'Timeline text resolves');
-    check(str_contains((string) Ui::timeline('enum-timeline')->add($timeline), '<strong>Markup</strong>'), 'Timeline event keeps its markup');
-    check(str_contains((string) Ui::icon('pencil', $enum), $escaped), 'Icon accessibility label resolves');
-
-    $toolbar = Ui::toolbar('tools')->label($label)->add(
-        Ui::action()->link('edit', $label, '/edit'),
-        Ui::action()->request('save', $label, '/save'),
-    );
-    check(substr_count((string) $toolbar, $escaped) === 3, 'Toolbar and action labels escape once');
-    check(!str_contains((string) $toolbar, $converted), 'Converted toolbar and action labels cannot inject markup');
-    check(str_contains((string) Ui::loader()->label($label), $escaped), 'Loader label is escaped');
-    check(str_contains((string) Ui::tooltip()->text($label)->trigger('Help'), $escaped), 'Tooltip text is escaped');
-    check(str_contains((string) Ui::loader()->label($fallback), 'Fallback &amp; text'), 'Unmapped Stringable labels fall back to text');
-
-    foreach ($slots as [$class, $fillSlot]) {
-        $shortName = substr($class, strrpos($class, '\\') + 1);
-        $adapter = 'KeruyPHP\\KeruyUi\\Components\\' . $shortName;
-        $native = $class::make('object-slot');
-        $fillSlot($native, $converted);
-        $node = Ui::make($adapter, 'object-slot', static fn(Component $node) => $fillSlot($node, $label));
-        check((string) $node === (string) $native, "Object slot renders like native plain text for $class");
-    }
-
-    $modal = Ui::modal()->title(title: $label)->body(static fn(): HtmlElement => Html::span($label));
-    check(str_contains((string) $modal, '<span>' . $escaped . '</span>'), 'Slot closures resolve their text through KeruyHtml');
-    $modal->body(Html::strong('Markup'));
-    check(str_contains((string) $modal, '<strong>Markup</strong>'), 'Explicit HTML nodes keep their markup in slots');
-    check(str_contains((string) $modal, $escaped), 'Object titles are escaped as text');
-    $modal->title($stringable)->body($stringable);
-    check(substr_count((string) $modal, $escaped) === 2, 'Stringable title and slot use the same converter');
-    $modal->body($fallback);
-    check(str_contains((string) $modal, 'Fallback &amp; text'), 'Unmapped Stringable slots fall back to escaped text');
-    foreach ([$rawMarkup, $bootstrapIcon, CaelrikCard::make('native-card')->body('Body'), $link] as $markup) {
-        $modal->body($markup);
-        check(str_contains((string) $modal, (string) $markup), 'Native markup is preserved for ' . $markup::class);
-    }
-
-    $nativeExamples = examples(false);
-    $uiExamples = examples(true);
-    foreach (ComponentRegistry::withDefaults()->all() as $name => $class) {
-        $factory = lcfirst(substr($class, strrpos($class, '\\') + 1));
-        $node = Ui::$factory('text-test');
-        $native = $class::make('text-test');
-        if (isset($nativeExamples[$name])) {
-            $nativeExamples[$name]($native);
-            $uiExamples[$name]($node);
-        }
-        if (method_exists($native, 'label')) {
-            $node->label($label);
-            $native->label($converted);
-        }
-        if (method_exists($native, 'labels')) {
-            $key = match ($class) {
-                Caelrik\Ui\Components\Chart::class => 0,
-                Caelrik\Ui\Components\Progress::class => 'done',
-                default => $class::LABELS[0] ?? array_key_first($class::LABELS),
-            };
-            $node->labels([$key => $label]);
-            $native->labels([$key => $converted]);
-        }
-        check($node->toArray() === $native->toArray(), "Text labels match native options for $class");
-    }
-    $action = Ui::action()->link('edit', 'Edit', '/edit')->labels(['cancel' => $label]);
-    $nativeAction = CaelrikAction::link('edit', 'Edit', '/edit')->labels(['cancel' => $converted]);
-    check($action->action()->toArray() === $nativeAction->toArray(), 'Action labels resolve to text');
-
-    $periods = Ui::chart('periods')->periods(['m' => $label], 'm', 'range', $label);
-    $nativePeriods = $periods->component()::make('periods')->periods(['m' => $converted], 'm', 'range', $converted);
-    check((string) $periods === (string) $nativePeriods, 'Period labels resolve and query parameters stay intact');
-    $board = Ui::taskBoard('board')->columns(['todo' => $label, 'busy' => ['label' => $label, 'limit' => 3]]);
-    $nativeBoard = $board->component()::make('board')->columns(['todo' => $converted, 'busy' => ['label' => $converted, 'limit' => 3]]);
-    check((string) $board === (string) $nativeBoard, 'Column labels resolve and limits stay intact');
-
-    $layout = Ui::adminLayout('ui-labels')->labels(['skip' => $label])->content('Body');
-    check(str_contains((string) $layout, $escaped), 'Named entries in labels() resolve to escaped text');
-    $chart = Ui::chart('chart-labels')->labels([$label, 'Second']);
-    $nativeChart = $chart->component()::make('chart-labels')->labels([$converted, 'Second']);
-    check($chart->toArray() === $nativeChart->toArray(), 'Indexed chart labels retain order and native options');
-    check((string) Ui::badge('number')->text(7) === (string) Badge::make('number')->text(7), 'Numeric badge values retain their native type');
-    check((string) Ui::card('empty')->body(null) === (string) CaelrikCard::make('empty')->body(null), 'Nullable slots retain null');
-
-    $start = new DateTimeImmutable('2026-12-20');
-    $end = new DateTimeImmutable('2026-12-21');
-    $gantt = Ui::gantt('schedule')->label($label)->task('task-id', $label, $start, $end);
-    $nativeGantt = $gantt->component()::make('schedule')->label($converted)->task('task-id', $converted, $start, $end);
-    check((string) $gantt === (string) $nativeGantt, 'The text converter preserves task identifiers and date objects');
-} finally {
-    TextValue::setConverter(null);
-}
 
 check(HtmlContext::current() === null, 'No leaked context');
 echo 'UI regressions passed.', PHP_EOL;

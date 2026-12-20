@@ -13,9 +13,6 @@ use KeruyPHP\KeruyUi\Component;
  */
 final class PdfViewer extends Component
 {
-    use HasLabel;
-    use HasLabels;
-
     protected static function nativeClass(): string
     {
         return CaelrikPdfViewer::class;

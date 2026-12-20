@@ -11,7 +11,7 @@
   "require": {
     "php": "^8.3",
     "caelrik/ui": ">=0.9 <1.0",
-    "keruyphp/keruy-html": "^2.3",
+    "keruyphp/keruy-html": "^2.2",
     "keruyphp/keruy-tabler-icon": "^3.59"
   }
 }

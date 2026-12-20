@@ -13,8 +13,6 @@ use KeruyPHP\KeruyUi\Component;
  */
 final class Skeleton extends Component
 {
-    use HasLabel;
-
     protected static function nativeClass(): string
     {
         return CaelrikSkeleton::class;

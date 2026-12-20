@@ -13,9 +13,6 @@ use KeruyPHP\KeruyUi\Component;
  */
 final class Sparkline extends Component
 {
-    use HasLabel;
-    use HasLabels;
-
     protected static function nativeClass(): string
     {
         return CaelrikSparkline::class;

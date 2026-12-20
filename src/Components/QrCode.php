@@ -13,9 +13,6 @@ use KeruyPHP\KeruyUi\Component;
  */
 final class QrCode extends Component
 {
-    use HasLabel;
-    use HasLabels;
-
     protected static function nativeClass(): string
     {
         return CaelrikQrCode::class;
