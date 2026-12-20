@@ -22,9 +22,14 @@ final class Navigation extends Component
         return CaelrikNavigation::class;
     }
 
+    /** @param callable(Navigation): mixed $build */
     public function group(string|object $label, callable $build, string|Stringable|null $icon = null): self
     {
-        return $this->forward(__FUNCTION__, [TextValue::resolve($label), $build, $icon]);
+        return $this->forward(__FUNCTION__, [
+            TextValue::resolve($label),
+            static fn(CaelrikNavigation $group) => $build(new self($group)),
+            $icon,
+        ]);
     }
 
     public function item(

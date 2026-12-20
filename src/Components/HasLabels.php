@@ -4,23 +4,13 @@ declare(strict_types=1);
 
 namespace KeruyPHP\KeruyUi\Components;
 
-use KeruyPHP\KeruyHtml\TextValue;
+use KeruyPHP\KeruyUi\DisplayText;
 
 trait HasLabels
 {
-    private static function resolveLabels(array $labels): array
-    {
-        foreach ($labels as $key => $label) {
-            if (is_object($label)) {
-                $labels[$key] = TextValue::resolve($label);
-            }
-        }
-
-        return $labels;
-    }
-
+    /** @param array<array-key, string|object> $labels */
     public function labels(array $labels): self
     {
-        return $this->forward(__FUNCTION__, [self::resolveLabels($labels)]);
+        return $this->forward(__FUNCTION__, [DisplayText::values($labels)]);
     }
 }

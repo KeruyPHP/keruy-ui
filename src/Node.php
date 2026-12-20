@@ -11,7 +11,6 @@ use KeruyPHP\KeruyHtml\HtmlContext;
 use KeruyPHP\KeruyHtml\HtmlElement;
 use KeruyPHP\KeruyHtml\HtmlFragment;
 use KeruyPHP\KeruyHtml\HtmlNode;
-use KeruyPHP\KeruyHtml\TextValue;
 use LogicException;
 use WeakMap;
 
@@ -78,7 +77,7 @@ abstract class Node implements HtmlNode
 
     final protected static function resolveOptionalText(string|object|null $text): ?string
     {
-        return $text === null ? null : TextValue::resolve($text);
+        return DisplayText::optional($text);
     }
 
     private static function adopt(array $children): void

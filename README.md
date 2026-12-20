@@ -114,7 +114,11 @@ $generic = Ui::make(Modal::class, 'generic')->body(static fn() => Html::p('Gener
 
 KeruyHtml's `TextValue::setConverter()` applies to text arguments on the Keruy UI adapters, labels in `labels()`, `Chart::periods()` and `TaskBoard::columns()`, and ordinary objects passed to content slots. For example, the same object can supply a modal title, a tab label, or a notification message. Converted values go through Caelrik as plain strings.
 
-In content slots, closures still build KeruyHtml content, and explicit HTML types retain their markup. Other `Stringable` objects use the converter first and fall back to escaped text. Wrap trusted custom markup in `\KeruyPHP\KeruyHtml\HtmlUtil::raw((string) $value)`. Technical arguments such as IDs, URLs, field names, and icon names retain their Caelrik types. Data rows, other configuration arrays, and objects configured directly through Caelrik keep their native behavior.
+Import `KeruyPHP\KeruyUi\Components\Form\Section` to pass enum cases handled by your converter to `Section::make($heading)` or `Section::fieldset($legend)`. Both factories return a section adapter that also resolves `description()`. Pass it to `Form::add()` or another section. The form adapters also include `Field` and `Repeater`. Use the `Grid\Column` and `RecordView\Entry` adapters for column titles and record entry labels. Call `native()` when passing an adapter to Caelrik directly.
+
+Navigation groups and grid column configuration callbacks receive Keruy UI adapters. Explicit text arguments in those callbacks use the same converter. Cell and record entry formatters use Caelrik?s native return types. Use `Ui::icon()` for a Bootstrap icon with a convertible accessible label, and the `Data\Event` and `Data\TimelineEvent` factories for event text.
+
+In content slots, closures still build KeruyHtml content, and explicit HTML types retain their markup. Other `Stringable` objects use the converter first and fall back to escaped text. Wrap trusted custom markup in `\KeruyPHP\KeruyHtml\HtmlUtil::raw((string) $value)`. Technical arguments such as IDs, URLs, field names, and icon names retain their Caelrik types. Label maps and explicit option labels support the converter. Rows, imported data and raw JavaScript options pass through to Caelrik unchanged.
 
 ## Actions
 

@@ -251,6 +251,11 @@ final class Ui
         return self::make(Grid::class, $id, $configure);
     }
 
+    public static function icon(string $name, string|object|null $label = null): Icon
+    {
+        return Icon::make($name, DisplayText::optional($label));
+    }
+
     /**
      * @param ?string $id
      * @param (Closure(ListView): mixed)|null $configure

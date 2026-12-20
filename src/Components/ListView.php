@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KeruyPHP\KeruyUi\Components;
 
+use KeruyPHP\KeruyUi\DisplayText;
 use Caelrik\Ui\Components\Action as CaelrikAction;
 use Caelrik\Ui\Components\ListView as CaelrikListView;
 use KeruyPHP\KeruyHtml\TextValue;
@@ -40,6 +41,11 @@ final class ListView extends Component
             self::resolveOptionalText($description),
             $action,
         ]);
+    }
+
+    public function sorts(array $sorts): self
+    {
+        return $this->forward(__FUNCTION__, [DisplayText::values($sorts)]);
     }
 
     public function tablerIcon(
