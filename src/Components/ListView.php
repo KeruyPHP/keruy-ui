@@ -6,6 +6,7 @@ namespace KeruyPHP\KeruyUi\Components;
 
 use Caelrik\Ui\Components\Action as CaelrikAction;
 use Caelrik\Ui\Components\ListView as CaelrikListView;
+use KeruyPHP\KeruyHtml\TextValue;
 use KeruyPHP\KeruyTablerIcon\TablerIconName;
 use KeruyPHP\KeruyUi\Component;
 use KeruyPHP\KeruyUi\TablerIcon;
@@ -16,6 +17,9 @@ use KeruyPHP\KeruyUi\TablerIcon;
  */
 final class ListView extends Component
 {
+    use HasLabel;
+    use HasLabels;
+
     protected static function nativeClass(): string
     {
         return CaelrikListView::class;
@@ -27,11 +31,15 @@ final class ListView extends Component
     }
 
     public function emptyState(
-        string $title,
-        ?string $description = null,
-        CaelrikAction|Action|null $action = null
+        string|object $title,
+        string|object|null $description = null,
+        CaelrikAction|Action|null $action = null,
     ): self {
-        return $this->forward(__FUNCTION__, [$title, $description, $action]);
+        return $this->forward(__FUNCTION__, [
+            TextValue::resolve($title),
+            self::resolveOptionalText($description),
+            $action,
+        ]);
     }
 
     public function tablerIcon(

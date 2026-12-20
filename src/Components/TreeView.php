@@ -13,6 +13,9 @@ use KeruyPHP\KeruyUi\Component;
  */
 final class TreeView extends Component
 {
+    use HasLabel;
+    use HasLabels;
+
     protected static function nativeClass(): string
     {
         return CaelrikTreeView::class;

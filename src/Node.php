@@ -11,6 +11,7 @@ use KeruyPHP\KeruyHtml\HtmlContext;
 use KeruyPHP\KeruyHtml\HtmlElement;
 use KeruyPHP\KeruyHtml\HtmlFragment;
 use KeruyPHP\KeruyHtml\HtmlNode;
+use KeruyPHP\KeruyHtml\TextValue;
 use LogicException;
 use WeakMap;
 
@@ -75,6 +76,11 @@ abstract class Node implements HtmlNode
         return $node;
     }
 
+    final protected static function resolveOptionalText(string|object|null $text): ?string
+    {
+        return $text === null ? null : TextValue::resolve($text);
+    }
+
     private static function adopt(array $children): void
     {
         $parent = HtmlContext::current();
@@ -100,12 +106,12 @@ abstract class Node implements HtmlNode
         return self::$mounted[$parent] ??= new WeakMap();
     }
 
+    // PHP evaluates child factories first. Only suppress their mounts in the same HTML parent.
+
     final public function __call(string $method, array $arguments): mixed
     {
         return $this->forward($method, $arguments);
     }
-
-    // PHP evaluates child factories first. Only suppress their mounts in the same HTML parent.
 
     final public function __toString(): string
     {

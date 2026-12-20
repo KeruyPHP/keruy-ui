@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace KeruyPHP\KeruyUi\Components;
 
 use Caelrik\Ui\Components\Timeline as CaelrikTimeline;
-use Closure;
 use DateTimeInterface;
+use KeruyPHP\KeruyHtml\TextValue;
 use KeruyPHP\KeruyUi\Component;
 use Stringable;
 
@@ -16,15 +16,18 @@ use Stringable;
  */
 final class Timeline extends Component
 {
+    use HasLabel;
+    use HasLabels;
+
     protected static function nativeClass(): string
     {
         return CaelrikTimeline::class;
     }
 
     public function event(
-        string $title,
+        string|object $title,
         DateTimeInterface|string|null $time = null,
-        string|Stringable|Closure|null $content = null,
+        string|object|null $content = null,
         ?string $color = null,
         ?string $marker = null,
         ?string $url = null,
@@ -33,7 +36,7 @@ final class Timeline extends Component
         ?string $key = null,
     ): self {
         return $this->forward(__FUNCTION__, [
-            $title,
+            TextValue::resolve($title),
             $time,
             self::slot($content),
             $color,

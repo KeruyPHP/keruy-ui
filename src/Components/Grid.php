@@ -6,6 +6,7 @@ namespace KeruyPHP\KeruyUi\Components;
 
 use Caelrik\Ui\Components\Action as CaelrikAction;
 use Caelrik\Ui\Components\Grid as CaelrikGrid;
+use KeruyPHP\KeruyHtml\TextValue;
 use KeruyPHP\KeruyUi\Component;
 
 /**
@@ -14,6 +15,8 @@ use KeruyPHP\KeruyUi\Component;
  */
 final class Grid extends Component
 {
+    use HasLabels;
+
     protected static function nativeClass(): string
     {
         return CaelrikGrid::class;
@@ -29,11 +32,25 @@ final class Grid extends Component
         return $this->forward(__FUNCTION__, $actions);
     }
 
+    public function caption(string|object $caption, bool $visuallyHidden = false): self
+    {
+        return $this->forward(__FUNCTION__, [TextValue::resolve($caption), $visuallyHidden]);
+    }
+
+    public function column(string $field, string|object|null $title = null, ?callable $configure = null): self
+    {
+        return $this->forward(__FUNCTION__, [$field, self::resolveOptionalText($title), $configure]);
+    }
+
     public function emptyState(
-        string $title,
-        ?string $description = null,
-        CaelrikAction|Action|null $action = null
+        string|object $title,
+        string|object|null $description = null,
+        CaelrikAction|Action|null $action = null,
     ): self {
-        return $this->forward(__FUNCTION__, [$title, $description, $action]);
+        return $this->forward(__FUNCTION__, [
+            TextValue::resolve($title),
+            self::resolveOptionalText($description),
+            $action,
+        ]);
     }
 }

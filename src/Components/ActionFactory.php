@@ -6,6 +6,7 @@ namespace KeruyPHP\KeruyUi\Components;
 
 use Caelrik\Ui\Components\Action as CaelrikAction;
 use Closure;
+use KeruyPHP\KeruyHtml\TextValue;
 use KeruyPHP\KeruyUi\Node;
 
 final readonly class ActionFactory
@@ -15,14 +16,14 @@ final readonly class ActionFactory
     {
     }
 
-    public function link(string $name, string $label, string $url): Action
+    public function link(string $name, string|object $label, string $url): Action
     {
-        return $this->wrap(CaelrikAction::link($name, $label, $url));
+        return $this->wrap(CaelrikAction::link($name, TextValue::resolve($label), $url));
     }
 
-    public function request(string $name, string $label, string $url): Action
+    public function request(string $name, string|object $label, string $url): Action
     {
-        return $this->wrap(CaelrikAction::request($name, $label, $url));
+        return $this->wrap(CaelrikAction::request($name, TextValue::resolve($label), $url));
     }
 
     public function wrap(CaelrikAction $action): Action

@@ -13,6 +13,8 @@ use KeruyPHP\KeruyUi\Component;
  */
 final class Loader extends Component
 {
+    use HasLabel;
+
     protected static function nativeClass(): string
     {
         return CaelrikLoader::class;

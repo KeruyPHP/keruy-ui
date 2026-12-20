@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Caelrik\Ui\ComponentRegistry;
 use Caelrik\Ui\Components\{
     Accordion, AdminLayout, Badge, Card as CaelrikCard, Carousel, ListView, MenuButton as CaelrikMenuButton,
     Modal as CaelrikModal, Popover, Splitter, Stat, Tabs as CaelrikTabs, ThemeBuilder, TileLayout, Timeline,
@@ -15,6 +16,7 @@ use KeruyPHP\KeruyHtml\HtmlContext;
 use KeruyPHP\KeruyHtml\HtmlElement;
 use KeruyPHP\KeruyHtml\HtmlFragment;
 use KeruyPHP\KeruyHtml\HtmlRaw;
+use KeruyPHP\KeruyHtml\TextValue;
 use KeruyPHP\KeruyTablerIcon\TablerIcon as InlineTablerIcon;
 use KeruyPHP\KeruyTablerIcon\TablerIconName;
 use KeruyPHP\KeruyUi\Component;
@@ -265,6 +267,109 @@ $tree = Html::div(static function () use ($bootstrapIcon, $rawMarkup): HtmlRaw {
 });
 check((string) $tree === '<div>' . $bootstrapIcon . $rawMarkup . '</div>', 'Caelrik Icon and RawHtml mount once as markup');
 check((string) Html::div($rawMarkup) === '<div>&lt;b&gt;Ready&lt;/b&gt;</div>', 'RawHtml must be explicitly adapted');
+
+$label = new stdClass();
+$stringable = new class implements Stringable {
+    public function __toString(): string
+    {
+        return '<i>Unconverted</i>';
+    }
+};
+$converted = '<b>Save & close</b>';
+$escaped = '&lt;b&gt;Save &amp; close&lt;/b&gt;';
+$fallback = new class implements Stringable {
+    public function __toString(): string
+    {
+        return 'Fallback & text';
+    }
+};
+TextValue::setConverter(static fn(object $value): ?string => ($value === $label || $value === $stringable) ? $converted : null);
+try {
+    $toolbar = Ui::toolbar('tools')->label($label)->add(
+        Ui::action()->link('edit', $label, '/edit'),
+        Ui::action()->request('save', $label, '/save'),
+    );
+    check(substr_count((string) $toolbar, $escaped) === 3, 'Toolbar and action labels escape once');
+    check(!str_contains((string) $toolbar, $converted), 'Converted toolbar and action labels cannot inject markup');
+    check(str_contains((string) Ui::loader()->label($label), $escaped), 'Loader label is escaped');
+    check(str_contains((string) Ui::tooltip()->text($label)->trigger('Help'), $escaped), 'Tooltip text is escaped');
+    check(str_contains((string) Ui::loader()->label($fallback), 'Fallback &amp; text'), 'Unmapped Stringable labels fall back to text');
+
+    foreach ($slots as [$class, $fillSlot]) {
+        $shortName = substr($class, strrpos($class, '\\') + 1);
+        $adapter = 'KeruyPHP\\KeruyUi\\Components\\' . $shortName;
+        $native = $class::make('object-slot');
+        $fillSlot($native, $converted);
+        $node = Ui::make($adapter, 'object-slot', static fn(Component $node) => $fillSlot($node, $label));
+        check((string) $node === (string) $native, "Object slot renders like native plain text for $class");
+    }
+
+    $modal = Ui::modal()->title(title: $label)->body(static fn(): HtmlElement => Html::span($label));
+    check(str_contains((string) $modal, '<span>' . $escaped . '</span>'), 'Slot closures resolve their text through KeruyHtml');
+    $modal->body(Html::strong('Markup'));
+    check(str_contains((string) $modal, '<strong>Markup</strong>'), 'Explicit HTML nodes keep their markup in slots');
+    check(str_contains((string) $modal, $escaped), 'Object titles are escaped as text');
+    $modal->title($stringable)->body($stringable);
+    check(substr_count((string) $modal, $escaped) === 2, 'Stringable title and slot use the same converter');
+    $modal->body($fallback);
+    check(str_contains((string) $modal, 'Fallback &amp; text'), 'Unmapped Stringable slots fall back to escaped text');
+    foreach ([$rawMarkup, $bootstrapIcon, CaelrikCard::make('native-card')->body('Body'), $link] as $markup) {
+        $modal->body($markup);
+        check(str_contains((string) $modal, (string) $markup), 'Native markup is preserved for ' . $markup::class);
+    }
+
+    $nativeExamples = examples(false);
+    $uiExamples = examples(true);
+    foreach (ComponentRegistry::withDefaults()->all() as $name => $class) {
+        $factory = lcfirst(substr($class, strrpos($class, '\\') + 1));
+        $node = Ui::$factory('text-test');
+        $native = $class::make('text-test');
+        if (isset($nativeExamples[$name])) {
+            $nativeExamples[$name]($native);
+            $uiExamples[$name]($node);
+        }
+        if (method_exists($native, 'label')) {
+            $node->label($label);
+            $native->label($converted);
+        }
+        if (method_exists($native, 'labels')) {
+            $key = match ($class) {
+                Caelrik\Ui\Components\Chart::class => 0,
+                Caelrik\Ui\Components\Progress::class => 'done',
+                default => $class::LABELS[0] ?? array_key_first($class::LABELS),
+            };
+            $node->labels([$key => $label]);
+            $native->labels([$key => $converted]);
+        }
+        check($node->toArray() === $native->toArray(), "Text labels match native options for $class");
+    }
+    $action = Ui::action()->link('edit', 'Edit', '/edit')->labels(['cancel' => $label]);
+    $nativeAction = CaelrikAction::link('edit', 'Edit', '/edit')->labels(['cancel' => $converted]);
+    check($action->action()->toArray() === $nativeAction->toArray(), 'Action labels resolve to text');
+
+    $periods = Ui::chart('periods')->periods(['m' => $label], 'm', 'range', $label);
+    $nativePeriods = $periods->component()::make('periods')->periods(['m' => $converted], 'm', 'range', $converted);
+    check((string) $periods === (string) $nativePeriods, 'Period labels resolve and query parameters stay intact');
+    $board = Ui::taskBoard('board')->columns(['todo' => $label, 'busy' => ['label' => $label, 'limit' => 3]]);
+    $nativeBoard = $board->component()::make('board')->columns(['todo' => $converted, 'busy' => ['label' => $converted, 'limit' => 3]]);
+    check((string) $board === (string) $nativeBoard, 'Column labels resolve and limits stay intact');
+
+    $layout = Ui::adminLayout('ui-labels')->labels(['skip' => $label])->content('Body');
+    check(str_contains((string) $layout, $escaped), 'Named entries in labels() resolve to escaped text');
+    $chart = Ui::chart('chart-labels')->labels([$label, 'Second']);
+    $nativeChart = $chart->component()::make('chart-labels')->labels([$converted, 'Second']);
+    check($chart->toArray() === $nativeChart->toArray(), 'Indexed chart labels retain order and native options');
+    check((string) Ui::badge('number')->text(7) === (string) Badge::make('number')->text(7), 'Numeric badge values retain their native type');
+    check((string) Ui::card('empty')->body(null) === (string) CaelrikCard::make('empty')->body(null), 'Nullable slots retain null');
+
+    $start = new DateTimeImmutable('2026-12-20');
+    $end = new DateTimeImmutable('2026-12-21');
+    $gantt = Ui::gantt('schedule')->label($label)->task('task-id', $label, $start, $end);
+    $nativeGantt = $gantt->component()::make('schedule')->label($converted)->task('task-id', $converted, $start, $end);
+    check((string) $gantt === (string) $nativeGantt, 'The text converter preserves task identifiers and date objects');
+} finally {
+    TextValue::setConverter(null);
+}
 
 check(HtmlContext::current() === null, 'No leaked context');
 echo 'UI regressions passed.', PHP_EOL;

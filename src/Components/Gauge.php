@@ -13,8 +13,16 @@ use KeruyPHP\KeruyUi\Component;
  */
 final class Gauge extends Component
 {
+    use HasLabel;
+    use HasLabels;
+
     protected static function nativeClass(): string
     {
         return CaelrikGauge::class;
+    }
+
+    public function band(int|float $from, int|float $to, string $color, string|object|null $label = null): self
+    {
+        return $this->forward(__FUNCTION__, [$from, $to, $color, self::resolveOptionalText($label)]);
     }
 }

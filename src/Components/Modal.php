@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace KeruyPHP\KeruyUi\Components;
 
 use Caelrik\Ui\Components\Modal as CaelrikModal;
-use Closure;
+use KeruyPHP\KeruyHtml\TextValue;
 use KeruyPHP\KeruyUi\Component;
-use Stringable;
 
 /**
  * @extends Component<CaelrikModal>
@@ -20,8 +19,37 @@ final class Modal extends Component
         return CaelrikModal::class;
     }
 
-    public function body(string|Stringable|Closure $body): self
+    public function body(string|object $body): self
     {
         return $this->forward(__FUNCTION__, [self::slot($body)]);
+    }
+
+    public function button(
+        string|object $label,
+        string $variant = 'primary',
+        bool $dismiss = false,
+        array $attributes = [],
+    ): self {
+        return $this->forward(__FUNCTION__, [TextValue::resolve($label), $variant, $dismiss, $attributes]);
+    }
+
+    public function cancelButton(string|object $label = 'Cancel'): self
+    {
+        return $this->forward(__FUNCTION__, [TextValue::resolve($label)]);
+    }
+
+    public function closeLabel(string|object $label): self
+    {
+        return $this->forward(__FUNCTION__, [TextValue::resolve($label)]);
+    }
+
+    public function title(string|object $title): self
+    {
+        return $this->forward(__FUNCTION__, [TextValue::resolve($title)]);
+    }
+
+    public function trigger(string|object $label, string $variant = 'primary', array $attributes = []): string
+    {
+        return $this->forward(__FUNCTION__, [TextValue::resolve($label), $variant, $attributes]);
     }
 }

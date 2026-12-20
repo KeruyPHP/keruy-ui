@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KeruyPHP\KeruyUi\Components;
 
 use Caelrik\Ui\Components\Accordion as CaelrikAccordion;
-use Closure;
+use KeruyPHP\KeruyHtml\TextValue;
 use KeruyPHP\KeruyUi\Component;
 use Stringable;
 
@@ -21,11 +21,11 @@ final class Accordion extends Component
     }
 
     public function panel(
-        string $title,
-        string|Stringable|Closure $content,
+        string|object $title,
+        string|object $content,
         bool $open = false,
         string|Stringable|null $icon = null,
     ): self {
-        return $this->forward(__FUNCTION__, [$title, self::slot($content), $open, $icon]);
+        return $this->forward(__FUNCTION__, [TextValue::resolve($title), self::slot($content), $open, $icon]);
     }
 }
